@@ -2,16 +2,18 @@
 // the same C++ code as the tests and experiments, so a Python price is the C++ price, bit for bit.
 // This file is only the boundary: it validates arguments (a Python caller can pass anything; the
 // engine itself checks its preconditions with debug-build asserts) and converts types.
+// nanobind first: it includes Python.h, which must precede every standard header (it sets the
+// feature-test macros, and a header included earlier sets them to different values).
+#include <nanobind/nanobind.h>
+#include <nanobind/ndarray.h>
+#include <nanobind/stl/string.h>
+
 #include <cstdint>
 #include <cstring>
 #include <memory>
 #include <stdexcept>
 #include <string>
 #include <string_view>
-
-#include <nanobind/nanobind.h>
-#include <nanobind/ndarray.h>
-#include <nanobind/stl/string.h>
 
 #include "riskengine/core/simd.hpp"
 #include "riskengine/methods/analytic/black_scholes.hpp"
