@@ -12,7 +12,9 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(nanobind)
 
-nanobind_add_module(riskengine_python NB_STATIC riskengine_py.cpp)
+# NB_SUPPRESS_WARNINGS: nanobind's headers are third-party, so /WX and -Werror stay on for our
+# code only.
+nanobind_add_module(riskengine_python NB_STATIC NB_SUPPRESS_WARNINGS riskengine_py.cpp)
 # $<1:...> keeps multi-config generators (MSVC) from adding a Release/ or Debug/ subdirectory, so
 # the module is always at <build>/python.
 set_target_properties(riskengine_python PROPERTIES
