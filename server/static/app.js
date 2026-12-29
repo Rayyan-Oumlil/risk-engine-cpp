@@ -1,16 +1,19 @@
 const $ = (id) => document.getElementById(id);
 
+// Same limits as the engine (server/api.hpp), in the units shown on the page.
 const FIELDS = [
-  { id: "spot", name: "Price today", positive: true },
-  { id: "strike", name: "Strike", positive: true },
-  { id: "maturity", name: "Years", positive: true },
-  { id: "vol", name: "Volatility", positive: true },
-  { id: "rate", name: "Interest rate" },
-  { id: "dividend", name: "Dividend yield" },
+  { id: "spot", name: "Price today", min: 0.01, max: 1e6 },
+  { id: "strike", name: "Strike", min: 0.01, max: 1e6 },
+  { id: "maturity", name: "Years", min: 0.001, max: 100 },
+  { id: "vol", name: "Volatility", min: 1, max: 500, unit: "%" },
+  { id: "rate", name: "Interest rate", min: -20, max: 100, unit: "%" },
+  { id: "dividend", name: "Dividend yield", min: -20, max: 100, unit: "%" },
 ];
+const CHOICES = ["type", "exercise"];
 
 let busy = false;
 let shownInputs = null;
+let curve = null;
 
 function fmt(x, digits = 4) {
   if (x === null || x === undefined) return "—";
@@ -23,6 +26,7 @@ function row(label, value, gap = "") {
 }
 
 function gapTo(value, base) {
+  if (value === null) return "";
   const text = fmt(value - base);
   return text.startsWith("-") ? text.replace("-", "−") : /[1-9]/.test(text) ? `+${text}` : text;
 }
@@ -36,23 +40,39 @@ function readInputs() {
   return { ...values, type: $("type").value, exercise: $("exercise").value };
 }
 
+function accepts(field, text) {
+  return text !== "" && Number(text) >= field.min && Number(text) <= field.max;
+}
+
 function validate(inputs) {
-  const bad = FIELDS.find((f) => {
-    const n = Number(inputs[f.id]);
-    return inputs[f.id] === "" || !Number.isFinite(n) || (f.positive && n <= 0);
-  });
+  const bad = FIELDS.find((f) => !accepts(f, inputs[f.id]));
   FIELDS.forEach((f) => $(f.id).setAttribute("aria-invalid", String(bad?.id === f.id)));
   if (!bad) return "";
-  return bad.positive ? `${bad.name} must be a number above 0.` : `${bad.name} must be a number (0 is fine).`;
+  const limit = (n) => `${n.toLocaleString("en-US")}${bad.unit ?? ""}`;
+  return `${bad.name} must be a number from ${limit(bad.min)} to ${limit(bad.max)}.`;
 }
 
 function unusual(inputs) {
   const notes = [];
   const vol = Number(inputs.vol);
-  if (vol > 150 || vol < 1) notes.push(`A volatility of ${vol}% is far outside normal markets (20 means 20%). The methods can disagree badly here.`);
+  if (vol > 150) notes.push(`A volatility of ${vol}% is far outside normal markets (20 means 20%). The methods can disagree badly here.`);
   if (Math.abs(Number(inputs.rate)) > 25) notes.push("An interest rate beyond 25% is very unusual.");
   if (Number(inputs.maturity) > 30) notes.push("More than 30 years is very unusual for an option.");
-  return notes.join(" ");
+  return notes;
+}
+
+// The numbers live in the address, so a reload keeps them and a link shares them.
+function readAddress() {
+  const params = new URLSearchParams(location.search);
+  FIELDS.forEach((f) => { if (params.get(f.id) && accepts(f, params.get(f.id))) $(f.id).value = params.get(f.id); });
+  CHOICES.forEach((id) => {
+    const known = [...$(id).options].some((o) => o.value === params.get(id));
+    if (known) $(id).value = params.get(id);
+  });
+}
+
+function writeAddress(inputs) {
+  history.replaceState(null, "", `?${new URLSearchParams(inputs)}`);
 }
 
 function toRequest(inputs) {
@@ -80,7 +100,7 @@ async function requestPrice(body) {
   }
   if (!res.ok) {
     console.error(data.error);
-    throw new Error("The engine could not price these numbers. Try values closer to the example.");
+    throw new Error(data.error ?? "The engine could not price these numbers.");
   }
   return data;
 }
@@ -96,6 +116,7 @@ async function price({ reveal }) {
   const inputs = readInputs();
   const problem = validate(inputs);
   $("err").textContent = problem;
+  $("warn").textContent = "";
   if (problem) return markStale();
 
   busy = true;
@@ -104,8 +125,11 @@ async function price({ reveal }) {
   try {
     const data = await requestPrice(toRequest(inputs));
     render(data, inputs);
-    $("warn").textContent = unusual(inputs);
+    $("warn").textContent = [...unusual(inputs), ...data.notes].join(" ");
     shownInputs = JSON.stringify(inputs);
+    curve = { rows: data.curve, inputs };
+    drawChart();
+    if (reveal) writeAddress(inputs);
     if (reveal) revealResults();
   } catch (e) {
     $("err").textContent = e.message;
@@ -134,16 +158,16 @@ function render(d, inputs) {
   const kind = `${american ? "American " : ""}${inputs.type}`;
   const years = Number(inputs.maturity) === 1 ? "year" : "years";
   const paths = mc.paths.toLocaleString("en-US");
-  const against = (label, value) => row(label, fmt(value), gapTo(value, bs.price));
+  const against = (label, value) => row(label, value === null ? "not reliable" : fmt(value), gapTo(value, bs.price));
   const wasOpen = $("output").querySelector("details")?.open;
 
   $("output").innerHTML = `
-    <div class="price"><strong>${fmt(main)}</strong><span>${kind[0].toUpperCase()}${kind.slice(1)}, strike ${Number(inputs.strike)}, ${Number(inputs.maturity)} ${years}, volatility ${Number(inputs.vol)}%, rate ${Number(inputs.rate)}%</span></div>
+    <div class="price"><strong>${main === null ? "No reliable price" : fmt(main)}</strong><span>${kind[0].toUpperCase()}${kind.slice(1)}, strike ${Number(inputs.strike)}, ${Number(inputs.maturity)} ${years}, volatility ${Number(inputs.vol)}%, rate ${Number(inputs.rate)}%</span></div>
     ${head(american ? "If usable only at the end" : "Same model, other methods")}
     ${row("Black-Scholes formula", fmt(bs.price))}
     ${against(`Binomial tree (Leisen-Reimer, ${trees.leisen_reimer.steps.toLocaleString("en-US")} steps)`, trees.leisen_reimer.price)}
     ${against(`Binomial tree (CRR, ${trees.crr.steps.toLocaleString("en-US")} steps)`, trees.crr.price)}
-    ${against(`Monte Carlo (${paths} paths, ±${fmt(mc.std_error)})`, mc.price)}
+    ${against(`Monte Carlo (${paths} paths, ±${fmt(mc.std_error)})`, mc.reliable ? mc.price : null)}
     ${head(american ? "Other models, usable at the end" : "Other models")}
     ${against("Heston: volatility moves", model.heston_cf)}
     ${against("Merton: prices jump", model.merton_series)}
@@ -156,7 +180,7 @@ function render(d, inputs) {
       ${row("Vega: per 1 point of volatility", fmt(bs.vega_per_vol_point))}
       ${row("Theta: per day", fmt(bs.theta_per_day))}
       ${row("Rho: per 1.00 change in rate", fmt(bs.rho))}
-      ${row("Leisen-Reimer error against formula", trees.leisen_reimer.error_vs_bs.toExponential(1))}
+      ${row("Leisen-Reimer error against formula", trees.leisen_reimer.error_vs_bs === null ? "—" : trees.leisen_reimer.error_vs_bs.toExponential(1))}
       ${row("Monte Carlo distance from formula, in standard errors", fmt(mc.standard_errors_from_bs, 2))}
       ${mc.pathwise_delta ? row("Delta from simulation (pathwise)", `${fmt(mc.pathwise_delta.value)} ± ${fmt(mc.pathwise_delta.std_error)}`) : ""}
       ${row("Volatility recovered from the price", iv.status === "ok" ? `${fmt(iv.recovered_vol * 100, 2)}%` : "cannot be recovered here")}
@@ -165,40 +189,72 @@ function render(d, inputs) {
   `;
 }
 
-// The example's price under three models for volatility 5% to 60%, computed by this
-// engine (POST /price: call, spot 100, strike 100, 1 year, rate 5%, no dividend).
-// Rows: [volatility %, Black-Scholes, Heston, Merton].
-const CURVE = [[5,5.2833,5.4637,7.5698],[6,5.5399,5.7003,7.6643],[7,5.8288,5.9645,7.7995],[8,6.1399,6.2508,7.9709],[9,6.4667,6.5548,8.1726],[10,6.805,6.8725,8.3995],[11,7.1518,7.2011,8.6471],[12,7.5051,7.5382,8.9118],[13,7.8636,7.8821,9.1908],[14,8.226,8.2314,9.4817],[15,8.5917,8.585,9.7827],[16,8.9599,8.942,10.0922],[17,9.3303,9.302,10.409],[18,9.7023,9.6642,10.7321],[19,10.0759,10.0284,11.0607],[20,10.4506,10.3942,11.394],[21,10.8263,10.7613,11.7314],[22,11.2028,11.1296,12.0725],[23,11.58,11.4988,12.4168],[24,11.9578,11.8687,12.7639],[25,12.336,12.2393,13.1135],[26,12.7146,12.6105,13.4653],[27,13.0935,12.9821,13.8191],[28,13.4726,13.354,14.1746],[29,13.8519,13.7263,14.5317],[30,14.2313,14.0987,14.8902],[31,14.6107,14.4714,15.2499],[32,14.9902,14.8441,15.6107],[33,15.3697,15.2169,15.9725],[34,15.7491,15.5898,16.3351],[35,16.1284,15.9626,16.6986],[36,16.5077,16.3354,17.0626],[37,16.8868,16.7082,17.4273],[38,17.2657,17.0808,17.7925],[39,17.6444,17.4533,18.1581],[40,18.023,17.8257,18.5241],[41,18.4013,18.1978,18.8905],[42,18.7793,18.5698,19.2571],[43,19.1571,18.9415,19.6239],[44,19.5346,19.313,19.9908],[45,19.9118,19.6843,20.3579],[46,20.2886,20.0553,20.7251],[47,20.6652,20.426,21.0923],[48,21.0414,20.7963,21.4595],[49,21.4172,21.1664,21.8266],[50,21.7926,21.5361,22.1938],[51,22.1676,21.9054,22.5608],[52,22.5423,22.2744,22.9276],[53,22.9165,22.643,23.2944],[54,23.2903,23.0112,23.6609],[55,23.6636,23.379,24.0273],[56,24.0365,23.7463,24.3934],[57,24.4089,24.1133,24.7593],[58,24.7808,24.4798,25.1249],[59,25.1523,24.8458,25.4902],[60,25.5232,25.2114,25.8552]];
+// Round steps (1, 2 or 5 times a power of ten) that put about `n` marks between lo and hi.
+function ticks(lo, hi, n) {
+  const rough = (hi - lo) / n;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].map((m) => m * power).find((v) => v >= rough);
+  const first = Math.ceil(lo / step - 1e-9);
+  return Array.from({ length: Math.floor(hi / step + 1e-9) - first + 1 }, (_, i) => Number(((first + i) * step).toPrecision(6)));
+}
 
+function short(n) {
+  return n >= 1000 ? new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n) : String(n);
+}
+
+function caption({ type, strike, maturity, spot }) {
+  return `${type === "call" ? "Call" : "Put"} on ${Number(spot)}, strike ${Number(strike)}, usable at the end of ${Number(maturity)} ${Number(maturity) === 1 ? "year" : "years"}, by volatility`;
+}
+
+// The three models across volatilities, for the numbers just priced.
+// Rows: [volatility, Black-Scholes, Heston, Merton]; a model's value is null where it failed.
 function drawChart() {
   const svg = $("chart");
   const width = svg.clientWidth;
-  if (!width) return;
+  if (!width || !curve) return;
+  $("caption").textContent = caption(curve.inputs);
+  const rows = curve.rows.map(([v, ...prices]) => [v * 100, ...prices]);
+  const values = rows.flatMap((r) => r.slice(1)).filter((v) => v !== null);
+  const [lo, hi] = [Math.min(...values), Math.max(...values)];
+  const pad = (hi - lo || Math.max(hi, 0.01)) * 0.06;
+  const [yMin, yMax] = [Math.max(0, lo - pad), hi + pad];
+  const [xMin, xMax] = [rows[0][0], rows[rows.length - 1][0]];
   const height = width < 345 ? 220 : 250;
-  const [left, right, top, bottom] = [26, 52, 8, 22];
-  const x = (vol) => left + ((vol - 5) / 55) * (width - left - right);
-  const y = (price) => top + ((27 - price) / 23) * (height - top - bottom);
-  const example = CURVE[20 - 5];
-  const end = CURVE[CURVE.length - 1];
-  const series = [[3, "var(--green)", "Merton", -6], [1, "var(--ink)", "B-S", 5], [2, "var(--red)", "Heston", 16]];
+  const [left, right, top, bottom] = [40, 52, 8, 22];
+  const x = (vol) => left + ((vol - xMin) / (xMax - xMin)) * (width - left - right);
+  const y = (price) => top + ((yMax - price) / (yMax - yMin)) * (height - top - bottom);
 
-  const grid = [5, 15, 25].map((p) =>
-    `<line class="grid" x1="${left}" x2="${width - right}" y1="${y(p)}" y2="${y(p)}"/><text x="0" y="${y(p) + 4}">${p}</text>`);
-  const ticks = [5, 20, 40, 60].map((v) =>
+  const grid = ticks(yMin, yMax, 4).map((p) =>
+    `<line class="grid" x1="${left}" x2="${width - right}" y1="${y(p)}" y2="${y(p)}"/><text x="0" y="${y(p) + 4}">${short(p)}</text>`);
+  const marks = ticks(xMin, xMax, 4).map((v) =>
     `<text x="${x(v)}" y="${height - 4}" text-anchor="middle">${v}%</text>`);
-  const marker = `<line class="marker" x1="${x(20)}" x2="${x(20)}" y1="${top}" y2="${height - bottom}"/>`;
-  const lines = series.map(([i, color, name, dy]) =>
-    `<polyline fill="none" stroke="${color}" stroke-width="1.75" points="${CURVE.map((r) => `${x(r[0])},${y(r[i])}`).join(" ")}"/>`
-    + `<circle cx="${x(20)}" cy="${y(example[i])}" r="3" fill="${color}"/>`
-    + `<text x="${width - right + 6}" y="${y(end[i]) + dy}" style="fill:${color}">${name}</text>`);
+  const at = x(Number(curve.inputs.vol));
+  const marker = `<line class="marker" x1="${at}" x2="${at}" y1="${top}" y2="${height - bottom}"/>`;
+
+  const series = [[3, "var(--green)", "Merton"], [1, "var(--ink)", "B-S"], [2, "var(--red)", "Heston"]]
+    .map(([i, color, name]) => ({ color, name, points: rows.filter((r) => r[i] !== null).map((r) => [x(r[0]), y(r[i])]) }))
+    .filter((line) => line.points.length > 0);
+  const lines = series.map(({ color, points }) =>
+    `<polyline fill="none" stroke="${color}" stroke-width="1.75" points="${points.map((p) => p.join(",")).join(" ")}"/>`);
+
+  // Names sit at the end of their line, pushed apart so they never overlap.
+  let previous = -Infinity;
+  const names = series
+    .map(({ color, name, points }) => ({ color, name, end: points[points.length - 1][1] }))
+    .sort((a, b) => a.end - b.end)
+    .map(({ color, name, end }, i, all) => {
+      previous = Math.max(previous + 12, Math.min(end + 4, height - bottom - 12 * (all.length - 1 - i)), 12);
+      return `<text x="${width - right + 6}" y="${previous}" style="fill:${color}">${name}</text>`;
+    });
 
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.setAttribute("height", height);
-  svg.innerHTML = [...grid, ...ticks, marker, ...lines].join("");
+  svg.innerHTML = [...grid, ...marks, marker, ...lines, ...names].join("");
 }
 
 new ResizeObserver(drawChart).observe($("chart").parentElement);
 
 $("form").addEventListener("submit", (e) => { e.preventDefault(); price({ reveal: true }); });
 $("form").addEventListener("input", markStale);
+readAddress();
 price({ reveal: false });
