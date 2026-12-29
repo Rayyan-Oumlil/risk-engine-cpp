@@ -12,7 +12,7 @@ This is not "a pricer." Black-Scholes, CRR, and Monte Carlo under GBM are three 
 
 The deliverable is [`docs/model_risk_report.md`](docs/model_risk_report.md) — the code exists to produce that report's numbers, not the other way around. For a guided tour of everything that was built, see [`docs/showcase.md`](docs/showcase.md); for a first run, `build/examples/quickstart` prices one option by every method in the library.
 
-**Performance, without giving up a single bit:** the American-option hot path went from 372 ms to 44 ms (8.2×) through cache-aware memory layout, hand-written AVX2/AVX-512 kernels, and a `std::barrier`-synchronized parallel algorithm, and every price stays bit-identical at any vector width and any thread count (report §9.5). The engine is also a Python module (`import riskengine`).
+**Performance, without giving up a single bit:** the American-option hot path went from about 360 ms to 44 ms (8.2×) through cache-aware memory layout, hand-written AVX2/AVX-512 kernels, and a `std::barrier`-synchronized parallel algorithm, and every price stays bit-identical at any vector width and any thread count (report §9.5). The engine is also a Python module (`import riskengine`).
 
 ## Why three methods on purpose
 

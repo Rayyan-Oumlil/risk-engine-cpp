@@ -219,7 +219,7 @@ each step chosen by profiling the one before (report §9.5):
 - **European engine.** One normal per path meant batches of one; a read-ahead buffer feeds it
   512 at a time from the same stream: 1M paths 20.1 → 12.1 ms, every experiment CSV byte-identical.
 - **Result:** inverse normal 5.5 → 1.6 ns per draw with AVX-512; the American put at 2¹⁸ paths
-  **372 → 44 ms (8.2×)**, same price. CI runs the whole suite on the AVX2 build and under ThreadSanitizer.
+  **about 360 → 44 ms (8.2×)**, same price. CI runs the whole suite on the AVX2 build and under ThreadSanitizer.
 
 ---
 
