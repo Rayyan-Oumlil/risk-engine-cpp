@@ -103,7 +103,7 @@ cmake --build build-server --target riskengine_server
 build-server/server/riskengine_server   # then open http://localhost:8080
 ```
 
-No live market data, no persistence, no authentication. `POST /price` returns Black-Scholes, both trees, Monte Carlo with its standard error and pathwise delta, and the Heston/Merton prices for one option; `POST /var` returns normal VaR/ES for a given loss mean and standard deviation.
+No live market data, no persistence, no authentication. `POST /price` returns Black-Scholes, both trees, Monte Carlo with its standard error and pathwise delta, and the Heston/Merton prices for one option; `POST /var` returns normal VaR/ES for a given loss mean and standard deviation. A method that cannot price the inputs, or whose answer would allow arbitrage, returns `null` with a sentence in `notes`; inputs out of range are refused by name. At most two requests are priced at once and the rest get a 503 after three seconds. `ctest -R server_api` tests all of it without a socket (`server/api.hpp`).
 
 ![RiskEngine dashboard: the option inputs beside the price, a comparison with other methods and models, and a chart of price against volatility](docs/figures/dashboard.png)
 

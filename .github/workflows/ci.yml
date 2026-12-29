@@ -23,7 +23,7 @@ jobs:
             echo "CXX=clang++" >> $GITHUB_ENV
           fi
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DRISKENGINE_BUILD_BENCH=ON
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DRISKENGINE_BUILD_BENCH=ON -DRISKENGINE_BUILD_SERVER=ON
       - name: Build
         # Capped at 2: GitHub-hosted runners have 2 cores / ~7 GB RAM, and unlimited
         # --parallel lets enough heavy C++ translation units overlap to OOM-kill cc1plus.
