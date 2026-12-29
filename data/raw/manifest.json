@@ -37,5 +37,14 @@
       "first_date": "1981-09-01",
       "last_date": "2026-09-22"
     }
+  },
+  "option_quotes": {
+    "DAX_2002-07-05.csv": {
+      "what": "DAX index option implied volatilities, 5 July 2002, index at 4468.17: 13 strikes by 8 expiries, with the zero rate of each expiry",
+      "source": "A. Sepp, Pricing European-Style Options under Jump Diffusion Processes with Stochastic Volatility (2003), as transcribed in QuantLib test-suite/hestonmodel.cpp",
+      "url": "https://github.com/lballabio/QuantLib/blob/master/test-suite/hestonmodel.cpp",
+      "sha256": "8bf078c1553b146b6e77877abefaf88404c507f679fe09d036325abcfbc20764",
+      "rows": 104
+    }
   }
 }

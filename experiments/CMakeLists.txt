@@ -45,6 +45,7 @@ set(RISKENGINE_EXPERIMENTS
   tree_convergence
   tree_greeks
   heston_discretization
+  heston_calibration
   model_risk_exotics
   hedging_model_risk
   lsm_convergence
