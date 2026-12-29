@@ -2,224 +2,88 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>RiskEngine-CPP — Dashboard</title>
+<title>RiskEngine — options pricing you can check</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-  :root {
-    --bg: #0b0d12;
-    --panel: #12151c;
-    --border: #232733;
-    --text: #e6e8ee;
-    --muted: #8b91a3;
-    --accent: #5b8cff;
-    --good: #4ade80;
-    --bad: #f87171;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: ui-monospace, "SF Mono", Consolas, monospace;
-    padding: 24px;
-  }
-  h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
-  .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
-  .layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; max-width: 1100px; }
-  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
-  .panel {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 16px;
-  }
-  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 12px; }
-  label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
-  input, select {
-    width: 100%;
-    background: #0e1117;
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 7px 8px;
-    border-radius: 5px;
-    font-family: inherit;
-    font-size: 13px;
-  }
-  input:focus, select:focus { outline: 1px solid var(--accent); }
-  button {
-    width: 100%;
-    margin-top: 16px;
-    background: var(--accent);
-    color: #fff;
-    border: none;
-    padding: 10px;
-    border-radius: 5px;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  button:hover { opacity: 0.9; }
-  button:disabled { opacity: 0.5; cursor: default; }
-  .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
-  .row:last-child { border-bottom: none; }
-  .row .label { color: var(--muted); }
-  .row .value { font-weight: 600; }
-  .method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  @media (max-width: 900px) { .method-grid { grid-template-columns: 1fr; } }
-  .err { color: var(--bad); font-size: 12px; margin-top: 8px; display: none; }
-  .status { font-size: 11px; padding: 2px 6px; border-radius: 3px; background: #1a1f2b; color: var(--muted); }
-  .status.ok { color: var(--good); }
-  .placeholder { color: var(--muted); font-size: 13px; padding: 40px 0; text-align: center; }
-</style>
+<meta name="description" content="A C++20 engine that prices the same option with a formula, trees and simulation, then changes the model to show how much the answer depends on it.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RiskEngine — options pricing you can check">
+<meta property="og:description" content="One option, priced several ways by a C++20 engine.">
+<meta property="og:url" content="https://risk.rayyanoumlil.com/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a1028'/%3E%3Cpath d='M6 24L13 16l5 4 8-12' fill='none' stroke='%23ff7a59' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
 
-<h1>RiskEngine-CPP</h1>
-<div class="subtitle">Dashboard over the C++ pricing engine — every number below is computed live, no live market data.</div>
+<header class="wrap nav">
+  <strong>RiskEngine</strong>
+  <nav>
+    <a class="pill" href="https://github.com/Rayyan-Oumlil/risk-engine-cpp/blob/master/docs/model_risk_report.md">Report</a>
+    <a class="pill" href="https://github.com/Rayyan-Oumlil/risk-engine-cpp">GitHub</a>
+  </nav>
+</header>
 
-<div class="layout">
-  <div class="panel">
-    <h2>Option</h2>
-    <label>Spot (S)</label>
-    <input id="spot" type="number" value="100" step="any">
-    <label>Strike (K)</label>
-    <input id="strike" type="number" value="100" step="any">
-    <label>Volatility (annualized, decimal)</label>
-    <input id="vol" type="number" value="0.20" step="any">
-    <label>Maturity (years)</label>
-    <input id="maturity" type="number" value="1.0" step="any">
-    <label>Risk-free rate (decimal)</label>
-    <input id="rate" type="number" value="0.05" step="any">
-    <label>Dividend yield (decimal)</label>
-    <input id="dividend" type="number" value="0.0" step="any">
-    <label>Type</label>
-    <select id="type">
-      <option value="call">Call</option>
-      <option value="put">Put</option>
-    </select>
-    <label>Exercise</label>
-    <select id="exercise">
-      <option value="european">European</option>
-      <option value="american">American</option>
-    </select>
-    <button id="priceBtn">Price</button>
-    <div class="err" id="err"></div>
+<main>
+  <div class="wrap hero">
+    <h1>How much is <em>uncertainty</em> worth?</h1>
+    <p class="intro">An option is the right to buy later at a price fixed today. The wilder the market, the more that right is worth. Drag and see.</p>
+    <p class="intro"><a href="#price">Price your own option</a></p>
   </div>
 
-  <div class="panel" id="results">
-    <h2>Results</h2>
-    <div class="placeholder">Set parameters and click Price.</div>
-  </div>
-</div>
-
-<script>
-const $ = (id) => document.getElementById(id);
-
-function fmt(x, digits = 6) {
-  if (x === null || x === undefined) return "—";
-  return Number(x).toFixed(digits);
-}
-
-function row(label, value) {
-  return `<div class="row"><span class="label">${label}</span><span class="value">${value}</span></div>`;
-}
-
-async function price() {
-  const btn = $("priceBtn");
-  const err = $("err");
-  err.style.display = "none";
-  btn.disabled = true;
-  btn.textContent = "Pricing…";
-
-  const body = {
-    spot: parseFloat($("spot").value),
-    strike: parseFloat($("strike").value),
-    vol: parseFloat($("vol").value),
-    maturity: parseFloat($("maturity").value),
-    rate: parseFloat($("rate").value),
-    dividend: parseFloat($("dividend").value),
-    type: $("type").value,
-    exercise: $("exercise").value,
-  };
-
-  try {
-    const res = await fetch("/price", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "request failed");
-    render(data);
-  } catch (e) {
-    err.textContent = "Error: " + e.message;
-    err.style.display = "block";
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Price";
-  }
-}
-
-function render(d) {
-  const bs = d.black_scholes;
-  const trees = d.trees;
-  const mc = d.monte_carlo;
-  const model = d.model_risk;
-  const iv = d.implied_vol_check;
-
-  let html = `
-  <h2>Results</h2>
-  <div class="method-grid">
-
-    <div>
-      <div class="row"><span class="label" style="text-transform:uppercase;font-weight:600;color:var(--text)">Black-Scholes (closed form)</span></div>
-      ${row("Price", fmt(bs.price))}
-      ${row("Delta", fmt(bs.delta, 4))}
-      ${row("Gamma", fmt(bs.gamma, 4))}
-      ${row("Vega / vol pt", fmt(bs.vega_per_vol_point, 4))}
-      ${row("Theta / day", fmt(bs.theta_per_day, 4))}
-      ${row("Rho", fmt(bs.rho, 4))}
+  <section class="wrap">
+    <div class="card explorer">
+      <div>
+        <p class="muted">Right to buy at 100 in one year. Price today:</p>
+        <div class="big" id="examplePrice">10.45</div>
+        <label class="nerves" for="nerves">How nervous is the market? Volatility <span id="nervesValue">20%</span></label>
+        <input id="nerves" type="range" min="5" max="60" step="1" value="20">
+        <div class="row"><span>● Textbook formula</span><span id="exampleBs">10.45</span></div>
+        <div class="row heston"><span>● If volatility moves (Heston)</span><span id="exampleHeston">10.39</span></div>
+        <div class="row merton"><span>● If prices jump (Merton)</span><span id="exampleMerton">11.39</span></div>
+        <p class="small">Heston and Merton use your volatility; their other settings are fixed examples, not fitted.</p>
+      </div>
+      <div class="plot"><svg id="chart" width="100%" role="img" aria-label="Price of the example option against volatility under three models. All rise as volatility rises."></svg></div>
     </div>
+  </section>
 
-    <div>
-      <div class="row"><span class="label" style="text-transform:uppercase;font-weight:600;color:var(--text)">Binomial trees</span></div>
-      ${row(`CRR (n=${trees.crr.steps})`, fmt(trees.crr.price))}
-      ${row("&nbsp;&nbsp;error vs BS", fmt(trees.crr.error_vs_bs, 6))}
-      ${row(`Leisen-Reimer (n=${trees.leisen_reimer.steps})`, fmt(trees.leisen_reimer.price))}
-      ${row("&nbsp;&nbsp;error vs BS", fmt(trees.leisen_reimer.error_vs_bs, 6))}
-      ${trees.american_bbs_richardson !== undefined ? row("American (BBS-Richardson)", fmt(trees.american_bbs_richardson)) : ""}
+  <section class="wrap facts">
+    <div><strong>+146%</strong><p>Gap between models on a protective option, in the risk report.</p></div>
+    <div><strong>0</strong><p>Risk a common shortcut reports for a hedged trade that can still lose.</p></div>
+    <div><strong>8.2×</strong><p>Faster American pricing after rewriting the hot path in C++.</p></div>
+  </section>
+
+  <section class="band" id="price">
+    <div class="wrap">
+      <h2 class="title">Price your own</h2>
+  <form id="form" novalidate>
+    <div class="fields">
+      <div class="half"><label for="type">Right to</label>
+        <select id="type"><option value="call">Buy (call)</option><option value="put">Sell (put)</option></select></div>
+      <div class="half"><label for="exercise">Usable</label>
+        <select id="exercise"><option value="european">At the end (European)</option><option value="american">Any time (American)</option></select></div>
+      <div><label for="spot">Price today</label><input id="spot" type="number" inputmode="decimal" value="100" step="any"></div>
+      <div><label for="strike">Fixed price (strike)</label><input id="strike" type="number" inputmode="decimal" value="100" step="any"></div>
+      <div><label for="maturity">Years</label><input id="maturity" type="number" inputmode="decimal" value="1" step="any"></div>
+      <div><label for="vol">Volatility %</label><input id="vol" type="number" inputmode="decimal" value="20" step="any"></div>
+      <div><label for="rate">Interest rate %</label><input id="rate" type="number" inputmode="text" value="5" step="any"></div>
+      <div><label for="dividend">Dividend yield %</label><input id="dividend" type="number" inputmode="decimal" value="0" step="any"></div>
     </div>
+    <button id="priceBtn" type="submit">Price</button>
+    <p class="err" id="err" role="alert"></p>
+    <p class="small">No live market data: you choose every number.</p>
+  </form>
 
-    <div>
-      <div class="row"><span class="label" style="text-transform:uppercase;font-weight:600;color:var(--text)">Monte Carlo (antithetic)</span></div>
-      ${row("Price", fmt(mc.price) + " ± " + fmt(mc.std_error))}
-      ${row("Paths", mc.paths.toLocaleString())}
-      ${row("SEs from BS", fmt(mc.standard_errors_from_bs, 2))}
-      ${mc.pathwise_delta ? row("Pathwise delta", fmt(mc.pathwise_delta.value, 4) + " ± " + fmt(mc.pathwise_delta.std_error, 4)) : ""}
+  <section class="card" id="results" aria-live="polite">
+    <p class="note" id="note"></p>
+    <p class="warn" id="warn"></p>
+    <div id="output"><p class="what">Pricing the example…</p></div>
+  </section>
     </div>
+  </section>
+</main>
 
-    <div>
-      <div class="row"><span class="label" style="text-transform:uppercase;font-weight:600;color:var(--text)">Model risk (same option, different assumptions)</span></div>
-      ${row("Heston (stochastic vol)", fmt(model.heston_cf))}
-      ${row("Merton (jump diffusion)", fmt(model.merton_series))}
-      ${row("&nbsp;&nbsp;Heston − BS", fmt(model.heston_cf - bs.price, 6))}
-      ${row("&nbsp;&nbsp;Merton − BS", fmt(model.merton_series - bs.price, 6))}
-    </div>
+<footer class="wrap small">A C++20 engine. No live market data. An engineering project, not investment advice.</footer>
 
-  </div>
-
-  <div class="row" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px">
-    <span class="label">Implied-vol round trip</span>
-    <span class="status ${iv.status === 'ok' ? 'ok' : ''}">${fmt(iv.recovered_vol, 6)} (${iv.status})</span>
-  </div>
-  `;
-
-  $("results").innerHTML = html;
-}
-
-$("priceBtn").addEventListener("click", price);
-document.addEventListener("keydown", (e) => { if (e.key === "Enter") price(); });
-</script>
+<script src="/app.js"></script>
 </body>
 </html>
