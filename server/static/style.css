@@ -66,6 +66,34 @@ details { margin-top: 8px; }
 summary { min-height: 44px; display: list-item; padding-block: 12px; cursor: pointer; color: var(--blue); }
 .stale { opacity: 0.45; }
 
+.real { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 48px; padding: 24px; border-bottom: 1px solid var(--line); }
+.real h2 { font-size: 15px; margin-bottom: 3px; }
+.real h2 + p { color: var(--muted); margin-bottom: 14px; }
+.pick { max-width: 160px; margin-bottom: 10px; }
+.key { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-bottom: 4px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.dash { width: 16px; height: 2px; margin-left: 10px; background: var(--red); }
+#fit { display: block; touch-action: pan-y; }
+#fit text { fill: var(--muted); font-size: 11px; }
+#fit .grid { stroke: var(--line); }
+#fit .marker { stroke: var(--edge); stroke-dasharray: 3 3; }
+#fitGap { margin-top: 8px; }
+#fitPoint { min-height: 18px; }
+table { width: 100%; border-collapse: collapse; font: 13px var(--mono); }
+th { font: 600 12px "IBM Plex Sans", system-ui, sans-serif; }
+th, td { padding: 5px 0; border-bottom: 1px solid var(--line); text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+.crash { margin-bottom: 18px; }
+.crash h3 { margin: 0; font-size: 13px; }
+.crash .small { margin-bottom: 6px; }
+.bar-row { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 22px; font-size: 13px; color: var(--muted); }
+.track { display: flex; align-items: center; gap: 6px; }
+.track i { flex: none; width: calc((100% - 40px) * var(--share)); height: 12px; background: var(--edge); border-radius: 0 3px 3px 0; }
+.track b { font: 400 13px var(--mono); }
+.bar-row.total { color: var(--ink); }
+.total .track i { background: var(--ink); }
+.total .track b { font-weight: 600; }
+
 footer { padding: 16px 24px 24px; }
 .about { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 28px; margin-bottom: 16px; }
 .about h2 { font-size: 13px; margin-bottom: 3px; }
@@ -76,6 +104,7 @@ footer { padding: 16px 24px 24px; }
   figure { padding-top: 0; }
 }
 @media (max-width: 760px) {
+  .real { grid-template-columns: minmax(0, 1fr); padding: 20px 14px; }
   .bar, footer { padding-inline: 14px; }
   .tagline { display: none; }
   .bench { grid-template-columns: minmax(0, 1fr); }

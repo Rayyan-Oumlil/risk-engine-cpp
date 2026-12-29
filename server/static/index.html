@@ -56,6 +56,28 @@
   </section>
 </main>
 
+<section class="real" id="real">
+  <div>
+    <h2>Heston against 104 real options</h2>
+    <p>The model's five settings, fitted to German index options of 5 July 2002. It cannot match the short ones.</p>
+    <label class="pick">Time left<select id="expiry"></select></label>
+    <p class="key"><span class="dot"></span>Market<span class="dash"></span>Heston</p>
+    <svg id="fit" width="100%" role="img" aria-label="Volatility by strike: market and fitted Heston model"></svg>
+    <p id="fitGap" aria-live="polite"></p>
+    <p class="small" id="fitPoint"></p>
+    <details>
+      <summary>The numbers</summary>
+      <table><thead><tr><th>Strike</th><th>Market</th><th>Heston</th><th>Gap</th></tr></thead><tbody id="fitRows"></tbody></table>
+    </details>
+  </div>
+  <div>
+    <h2>Three crashes on a hedged position</h2>
+    <p>You sold a call and a put on a 100 stock for 4.6, and hedged the price. Then the market does what it did.</p>
+    <div id="crashes"></div>
+    <p class="small">The parts do not add up to the loss: price and volatility act on each other.</p>
+  </div>
+</section>
+
 <footer>
   <div class="about">
     <div><h2>Model risk</h2><p>Calibrated to the same price, three models differ by up to 146% on an 80 put.</p></div>
@@ -66,5 +88,6 @@
 </footer>
 
 <script src="/app.js"></script>
+<script src="/real.js"></script>
 </body>
 </html>

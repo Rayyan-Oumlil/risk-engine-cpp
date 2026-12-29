@@ -142,6 +142,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: The dashboard shows the committed results
+        run: python3 tools/make_page_data.py --check
       - name: Configure
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug \
