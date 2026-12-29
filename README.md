@@ -48,7 +48,7 @@ The report [`docs/model_risk_report.md`](docs/model_risk_report.md) is complete:
   - threads: Longstaff-Schwartz split across cores, a `std::barrier` completion step running each date's regression once in path order (3.98× on 12 threads); a date-major layout that made it slower was measured and reverted;
   - an intermittent crash traced in the disassembly to a MinGW stack-alignment bug (GCC 54412) and fixed;
   - CI: AVX2 and AVX-512 builds, ThreadSanitizer, AddressSanitizer/UBSan, and the Python module on Linux and Windows.
-- **Phase 7, model risk:** Heston (little-trap characteristic function; Andersen's QE and full-truncation Euler) and Merton (series; exact simulation), checked against 30-digit references. Calibrated to the same at-the-money price as Black-Scholes, they disagree by up to 146 % on an 80 put and 108 % on an up-and-out barrier; a Black-Scholes delta hedge stalls at a P&L sd of 2.8–2.9 per option in their worlds, whatever the frequency; under Heston with Feller violated, Euler at 320 steps is still 27 standard errors off where QE is within noise.
+- **Phase 7, model risk:** Heston (little-trap characteristic function; Andersen's QE and full-truncation Euler) and Merton (series; exact simulation), checked against 30-digit references. Calibrated to the same at-the-money price as Black-Scholes, they disagree by up to 146 % on an 80 put and 108 % on an up-and-out barrier; a Black-Scholes delta hedge stalls at a P&L sd of 2.8–2.9 per option in their worlds, whatever the frequency; under Heston with Feller violated, Euler at 320 steps is still 27 standard errors off where QE is within noise. Fitted to 104 real DAX options, Heston is typically 0.6 volatility points off at one year and 2.4 at two weeks.
 
 ## Building
 

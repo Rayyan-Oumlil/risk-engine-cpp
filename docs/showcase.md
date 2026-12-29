@@ -327,7 +327,8 @@ const Estimate e = mc.price(m, SeedKey{2026});     // e.value, e.std_error; same
 ## Limitations, stated plainly
 
 - **Model scope.**
-  - Heston and Merton are calibrated to one at-the-money price, not to a market smile.
+  - Heston is fitted to one day of real option quotes (report 8.4); Merton only to one
+    at-the-money price.
   - No local volatility, no stochastic rates, no discrete dividends.
 - **Risk-measure scope.** The risk study covers one book (a hedged straddle) on one index, with the
   VIX as the implied-vol proxy.

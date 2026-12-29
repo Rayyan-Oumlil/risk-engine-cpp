@@ -1119,6 +1119,38 @@ vanished.
 - The `Estimate::discretization` field, reserved since Phase 2, is where such a measured bias
   belongs.
 
+### 8.4 Heston against a real option market
+
+The previous sections choose Heston's parameters. Here they are fitted: 104 DAX index options of
+5 July 2002 (index at 4468.17, 13 strikes from 3400 to 5600, 8 expiries from 13 to 703 days),
+taken from Sepp (2003) as transcribed in QuantLib's test suite. The fit is least squares on implied
+volatilities, every quote with the same weight, by Levenberg-Marquardt
+(`include/riskengine/models/heston_calibration.hpp`).
+
+**Check.** With QuantLib's convention for the expiries (rounded to weeks), the sum of squared
+errors is 177.23 squared volatility points, against 177.2 published. With the exact expiries used
+below, the typical (root mean square) gap is 1.32 points.
+
+| Days to expiry | 13 | 41 | 75 | 165 | 256 | 345 | 524 | 703 |
+|---|---|---|---|---|---|---|---|---|
+| Typical gap (volatility points) | **2.41** | 1.73 | 1.24 | 0.73 | 0.66 | 0.64 | 1.05 | 1.07 |
+
+| v₀ | κ | θ | ξ | ρ |
+|---|---|---|---|---|
+| 0.191 (43.7 % vol) | 15.6 | 0.0746 (27.3 % vol) | 3.30 | −0.51 |
+
+Source: [`data/results/heston_calibration.csv`](../data/results/heston_calibration.csv).
+
+- **The short expiries do not fit.** At 13 days the market gives the 3400 strike 66.3 % and the
+  model 61.0 %. A continuous variance process cannot move the spot far enough in two weeks: this is
+  the usual argument for adding jumps, which is not tested here.
+- **The parameters pay for the attempt.** A mean reversion of 15.6 means a volatility shock halves
+  in about 16 days, and a vol of variance of 3.3 breaks Feller's condition by far
+  (2κθ = 2.3 against ξ² = 10.9). They describe this surface on this day, not the index's behaviour.
+
+**Remedy.** Report the gap by expiry, never a single error for the whole surface: the average hides
+that the model is fine at one year and wrong at two weeks.
+
 ## 9. Engineering and performance notes
 
 This section is deliberately short. It covers what each method costs at the sizes this report
@@ -1317,7 +1349,8 @@ with tests rather than argue it. A faster number that no longer reproduces is a 
 - Sections 3 to 7 are under GBM with a flat volatility and flat rates: no smile, no term structure,
   no discrete dividends.
 - Model risk (§8) compares Heston and Merton to GBM after calibrating all three to one
-  at-the-money price. A calibration to a full market smile, local volatility (Dupire) and
+  at-the-money price. Only Heston is fitted to a full market surface, on one day (§8.4); Merton,
+  Heston with jumps, local volatility (Dupire) and
   stochastic-local volatility are not covered.
 - American exercise is priced by tree (§4) and by Longstaff-Schwartz (§4.4), both single-factor
   (GBM) and vanilla put or call only: the regression basis {1, S, S²} and the path storage were
@@ -1496,6 +1529,7 @@ parameters, seeds, the git commit, the compiler and flags, and the CPU. This tab
 | `model_risk_exotics` (+ `model_risk_smile`) | §8.1, Figure 14 | calibration to one ATM price; smiles and exotics under three models |
 | `hedging_model_risk` | §8.2, Figure 15 | Black-Scholes delta hedge in three worlds, four frequencies |
 | `heston_discretization` | §8.3, Figure 16 | QE and Euler bias against the characteristic function |
+| `heston_calibration` | §8.4 | Heston fitted to 104 DAX options, gap by quote |
 | `bench/benchmarks.cpp` → `bench.json` | §9 | Google Benchmark, 5 repetitions |
 
 The reference market throughout is S = K = 100, r = 5 %, q = 0, σ = 20 %, T = 1. The

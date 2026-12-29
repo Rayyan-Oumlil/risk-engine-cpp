@@ -1,0 +1,23 @@
+{
+  "experiment": "heston_calibration",
+  "git_commit": "a0e6d08bbbf27a9b27850c24aa50c2389bfa6679",
+  "git_dirty": false,
+  "compiler": "GNU 14.2.0",
+  "build_type": "Release",
+  "cxx_flags": "-O3 -DNDEBUG -Wall -Wextra -Werror -ffp-contract=off -fno-builtin-exp -fno-builtin-log -fno-builtin-erfc -fno-builtin-pow",
+  "cpu": "Intel Core Processor (Haswell, no TSX)",
+  "hardware_threads": 4,
+  "created_utc": "2026-12-29T21:28:05Z",
+  "parameters": {
+    "market": "DAX index options, 5 July 2002",
+    "spot": 4468.1700000000001,
+    "dividend": 0,
+    "v0": 0.1912214962774165,
+    "kappa": 15.561754535026992,
+    "theta": 0.074586757761690686,
+    "xi": 3.2952134080743614,
+    "rho": -0.5120168314039597,
+    "rmse": 0.013211109344502394,
+    "iterations": 10
+  }
+}
