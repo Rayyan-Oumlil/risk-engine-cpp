@@ -84,6 +84,15 @@ TEST_CASE("Heston without vol of vol is Black-Scholes at the integrated variance
     }
 }
 
+TEST_CASE("Heston stays exact far from the money", "[heston]") {
+    // The integrand turns once every 2 pi / |ln(F / K)|: panels sized on the variance alone stepped
+    // over those turns and gave -0.85 for the first case and 4.7e10 for the second.
+    const HestonParams p{0.04, 2.0, 0.04, 0.3, -0.7};
+    CHECK(std::abs(heston_price(OptionType::Call, 1e-10, 100, 0.05, 0, 1, p)) < 1e-9);
+    CHECK(std::abs(heston_price(OptionType::Call, 100, 1e12, 0.05, 0, 1, p)) < 1e-9 * 1e12);
+    CHECK(std::abs(heston_price(OptionType::Put, 100, 0.01, 0.05, 0, 1, p)) < 1e-9 * 100);
+}
+
 TEST_CASE("Heston parameters are validated", "[heston]") {
     CHECK_THROWS_AS(heston_price(OptionType::Call, 100, 100, 0, 0, 1, {0.04, 1.0, 0.04, 0.0, -0.5}),
                     std::invalid_argument);

@@ -53,6 +53,14 @@ inline std::complex<double> heston_cf(std::complex<double> u, double log_forward
     return std::exp(big_c + big_d * p.v0 + i * u * log_forward);
 }
 
+// Panel width for the price integrals: half a turn per standard deviation of ln S_T, and never more
+// than 4 radians of the exp(i u ln(F / K)) oscillation, which 16 Gauss points resolve to rounding.
+// Without the second limit, strikes more than 8 deviations from the forward gave meaningless prices.
+inline double heston_panel(double log_moneyness, double t, const HestonParams& p) {
+    const double total_var = std::max(p.v0, p.theta) * t;
+    return std::min(0.5 / std::sqrt(std::max(total_var, 1e-6)), 4.0 / std::abs(log_moneyness));
+}
+
 } // namespace detail
 
 // Price of a European call or put under Heston, from the characteristic function (Gil-Pelaez):
@@ -72,8 +80,7 @@ inline double heston_price(OptionType type, double s, double k, double r, double
         const C f = df_r * (detail::heston_cf(C(u, -1.0), log_forward, t, p) - k * detail::heston_cf(C(u, 0.0), log_forward, t, p));
         return std::real(phase * f / (i * u));
     };
-    const double total_var = std::max(p.v0, p.theta) * t;
-    const double h = 0.5 / std::sqrt(std::max(total_var, 1e-6));
+    const double h = detail::heston_panel(log_forward - log_k, t, p);
     const double call = 0.5 * (s * df_q - k * df_r) + integrate_half_line(integrand, h) / std::numbers::pi;
     return type == OptionType::Call ? call : call - s * df_q + k * df_r;
 }
@@ -87,7 +94,7 @@ inline double heston_digital_call(double s, double k, double r, double q, double
     auto integrand = [&](double u) {
         return std::real(std::exp(-i * u * log_k) * detail::heston_cf(C(u, 0.0), log_forward, t, p) / (i * u));
     };
-    const double h = 0.5 / std::sqrt(std::max(std::max(p.v0, p.theta) * t, 1e-6));
+    const double h = detail::heston_panel(log_forward - log_k, t, p);
     return std::exp(-r * t) * (0.5 + integrate_half_line(integrand, h) / std::numbers::pi);
 }
 
