@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 
 const FIELDS = [
   { id: "spot", name: "Price today", positive: true },
-  { id: "strike", name: "Fixed price", positive: true },
+  { id: "strike", name: "Strike", positive: true },
   { id: "maturity", name: "Years", positive: true },
   { id: "vol", name: "Volatility", positive: true },
   { id: "rate", name: "Interest rate" },
@@ -18,8 +18,17 @@ function fmt(x, digits = 4) {
   return /^-0\.?0*$/.test(text) ? text.slice(1) : text;
 }
 
-function row(label, value) {
-  return `<div class="row"><span>${label}</span><span>${value}</span></div>`;
+function row(label, value, gap = "") {
+  return `<div class="row"><span>${label}</span><span>${value}</span><span class="gap">${gap}</span></div>`;
+}
+
+function gapTo(value, base) {
+  const text = fmt(value - base);
+  return text.startsWith("-") ? text.replace("-", "−") : /[1-9]/.test(text) ? `+${text}` : text;
+}
+
+function head(title) {
+  return `<div class="row head"><h2>${title}</h2><span>price</span><span class="gap">gap</span></div>`;
 }
 
 function readInputs() {
@@ -100,7 +109,7 @@ async function price({ reveal }) {
     if (reveal) revealResults();
   } catch (e) {
     $("err").textContent = e.message;
-    if (shownInputs === null) $("output").innerHTML = `<p class="what">No price yet.</p>`;
+    if (shownInputs === null) $("output").innerHTML = `<p class="muted">No price yet.</p>`;
   } finally {
     busy = false;
     $("priceBtn").disabled = false;
@@ -122,45 +131,36 @@ function render(d, inputs) {
   const iv = d.implied_vol_check;
   const american = inputs.exercise === "american";
   const main = american ? trees.american_bbs_richardson : bs.price;
-  const right = inputs.type === "call" ? "buy" : "sell";
-  const when = american ? "at any time within" : "after";
+  const kind = `${american ? "American " : ""}${inputs.type}`;
   const years = Number(inputs.maturity) === 1 ? "year" : "years";
-  const sensitivities = american ? "European sensitivities" : "Sensitivities";
   const paths = mc.paths.toLocaleString("en-US");
+  const against = (label, value) => row(label, fmt(value), gapTo(value, bs.price));
   const wasOpen = $("output").querySelector("details")?.open;
 
   $("output").innerHTML = `
-    <div class="headline">${fmt(main, 2)}</div>
-    <p class="what">Fair price today for the right to ${right} at ${Number(inputs.strike)}, ${when} ${Number(inputs.maturity)} ${years}${american ? " (American option, priced on a tree)" : ""}.</p>
-
-    <h2>${american ? "The same option if usable only at the end (European)" : "Checked by other methods"}</h2>
-    ${row("Exact formula (Black-Scholes)", fmt(bs.price))}
-    ${row("Tree of up and down steps", fmt(trees.leisen_reimer.price))}
-    ${row(`Simulation, ${paths} random paths`, `${fmt(mc.price)} ± ${fmt(mc.std_error)}`)}
-
-    <h2 style="margin-top:20px">If the market behaves differently${american ? " (European)" : ""}</h2>
-    ${row("Volatility moves (Heston)", fmt(model.heston_cf))}
-    ${row("Prices can jump (Merton)", fmt(model.merton_series))}
-    <p class="small">Heston and Merton use your volatility, but their other settings are fixed examples, not fitted to your option. Read the gap as an illustration of model risk.</p>
+    <div class="price"><strong>${fmt(main)}</strong><span>${kind[0].toUpperCase()}${kind.slice(1)}, strike ${Number(inputs.strike)}, ${Number(inputs.maturity)} ${years}, volatility ${Number(inputs.vol)}%, rate ${Number(inputs.rate)}%</span></div>
+    ${head(american ? "If usable only at the end" : "Same model, other methods")}
+    ${row("Black-Scholes formula", fmt(bs.price))}
+    ${against(`Binomial tree (Leisen-Reimer, ${trees.leisen_reimer.steps.toLocaleString("en-US")} steps)`, trees.leisen_reimer.price)}
+    ${against(`Binomial tree (CRR, ${trees.crr.steps.toLocaleString("en-US")} steps)`, trees.crr.price)}
+    ${against(`Monte Carlo (${paths} paths, ±${fmt(mc.std_error)})`, mc.price)}
+    ${head(american ? "Other models, usable at the end" : "Other models")}
+    ${against("Heston: volatility moves", model.heston_cf)}
+    ${against("Merton: prices jump", model.merton_series)}
+    <p class="small">Heston and Merton use your volatility; their other settings are fixed examples, not fitted.</p>
 
     <details${wasOpen ? " open" : ""}>
-      <summary>All the numbers</summary>
-      <h2>${sensitivities} (Black-Scholes)</h2>
-      ${row("Delta: per 1 move in price today", fmt(bs.delta))}
+      <summary>Sensitivities and checks</summary>
+      ${row(`Delta: per 1 move in price today`, fmt(bs.delta))}
       ${row("Gamma: how fast delta changes", fmt(bs.gamma))}
       ${row("Vega: per 1 point of volatility", fmt(bs.vega_per_vol_point))}
       ${row("Theta: per day", fmt(bs.theta_per_day))}
       ${row("Rho: per 1.00 change in rate", fmt(bs.rho))}
-      <h2>Numerical checks</h2>
-      ${row(`Black-Scholes price`, fmt(bs.price, 6))}
-      ${row(`CRR tree, ${trees.crr.steps} steps`, fmt(trees.crr.price, 6))}
-      ${row("CRR error against formula", fmt(trees.crr.error_vs_bs, 6))}
-      ${row(`Leisen-Reimer tree, ${trees.leisen_reimer.steps} steps`, fmt(trees.leisen_reimer.price, 6))}
       ${row("Leisen-Reimer error against formula", trees.leisen_reimer.error_vs_bs.toExponential(1))}
-      ${american ? row("American price (BBS-Richardson tree)", fmt(trees.american_bbs_richardson, 6)) : ""}
-      ${row("Simulation distance from formula, in standard errors", fmt(mc.standard_errors_from_bs, 2))}
+      ${row("Monte Carlo distance from formula, in standard errors", fmt(mc.standard_errors_from_bs, 2))}
       ${mc.pathwise_delta ? row("Delta from simulation (pathwise)", `${fmt(mc.pathwise_delta.value)} ± ${fmt(mc.pathwise_delta.std_error)}`) : ""}
       ${row("Volatility recovered from the price", iv.status === "ok" ? `${fmt(iv.recovered_vol * 100, 2)}%` : "cannot be recovered here")}
+      ${american ? `<p class="small">Sensitivities and checks are for the European option.</p>` : ""}
     </details>
   `;
 }
@@ -173,42 +173,31 @@ const CURVE = [[5,5.2833,5.4637,7.5698],[6,5.5399,5.7003,7.6643],[7,5.8288,5.964
 function drawChart() {
   const svg = $("chart");
   const width = svg.clientWidth;
-  const height = width < 500 ? 260 : 380;
-  const [left, right, top, bottom] = [30, 12, 12, 26];
+  if (!width) return;
+  const height = width < 345 ? 220 : 250;
+  const [left, right, top, bottom] = [26, 52, 8, 22];
   const x = (vol) => left + ((vol - 5) / 55) * (width - left - right);
   const y = (price) => top + ((27 - price) / 23) * (height - top - bottom);
-  const picked = CURVE[Number($("nerves").value) - 5];
-  const series = [[3, "var(--mint)"], [1, "var(--text)"], [2, "var(--coral)"]];
+  const example = CURVE[20 - 5];
+  const end = CURVE[CURVE.length - 1];
+  const series = [[3, "var(--green)", "Merton", -6], [1, "var(--ink)", "B-S", 5], [2, "var(--red)", "Heston", 16]];
 
-  const grid = [5, 10, 15, 20, 25].map((p) =>
+  const grid = [5, 15, 25].map((p) =>
     `<line class="grid" x1="${left}" x2="${width - right}" y1="${y(p)}" y2="${y(p)}"/><text x="0" y="${y(p) + 4}">${p}</text>`);
   const ticks = [5, 20, 40, 60].map((v) =>
-    `<text x="${x(v)}" y="${height - 4}" text-anchor="${v === 60 ? "end" : "middle"}">${v}%</text>`);
-  const lines = series.map(([i, color]) =>
-    `<polyline fill="none" stroke="${color}" stroke-width="4" stroke-linejoin="round" points="${CURVE.map((r) => `${x(r[0])},${y(r[i])}`).join(" ")}"/>`);
-  const marker = `<line x1="${x(picked[0])}" x2="${x(picked[0])}" y1="${top}" y2="${height - bottom}" stroke="var(--text)" stroke-dasharray="4 4"/>`;
-  const dots = [series[0], series[2], series[1]].map(([i, color]) =>
-    `<circle cx="${x(picked[0])}" cy="${y(picked[i])}" r="7" fill="${color}" stroke="var(--bg)" stroke-width="2"/>`);
+    `<text x="${x(v)}" y="${height - 4}" text-anchor="middle">${v}%</text>`);
+  const marker = `<line class="marker" x1="${x(20)}" x2="${x(20)}" y1="${top}" y2="${height - bottom}"/>`;
+  const lines = series.map(([i, color, name, dy]) =>
+    `<polyline fill="none" stroke="${color}" stroke-width="1.75" points="${CURVE.map((r) => `${x(r[0])},${y(r[i])}`).join(" ")}"/>`
+    + `<circle cx="${x(20)}" cy="${y(example[i])}" r="3" fill="${color}"/>`
+    + `<text x="${width - right + 6}" y="${y(end[i]) + dy}" style="fill:${color}">${name}</text>`);
 
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.setAttribute("height", height);
-  svg.innerHTML = [...grid, ...ticks, ...lines, marker, ...dots].join("");
+  svg.innerHTML = [...grid, ...ticks, marker, ...lines].join("");
 }
 
-function explore() {
-  const [vol, bs, heston, merton] = CURVE[Number($("nerves").value) - 5];
-  $("nervesValue").textContent = `${vol}%`;
-  $("nerves").setAttribute("aria-valuetext", `${vol}% volatility, price ${bs.toFixed(2)}`);
-  $("examplePrice").textContent = bs.toFixed(2);
-  $("exampleBs").textContent = bs.toFixed(2);
-  $("exampleHeston").textContent = heston.toFixed(2);
-  $("exampleMerton").textContent = merton.toFixed(2);
-  drawChart();
-}
-
-$("nerves").addEventListener("input", explore);
 new ResizeObserver(drawChart).observe($("chart").parentElement);
-explore();
 
 $("form").addEventListener("submit", (e) => { e.preventDefault(); price({ reveal: true }); });
 $("form").addEventListener("input", markStale);

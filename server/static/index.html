@@ -9,80 +9,59 @@
 <meta property="og:title" content="RiskEngine — options pricing you can check">
 <meta property="og:description" content="One option, priced several ways by a C++20 engine.">
 <meta property="og:url" content="https://risk.rayyanoumlil.com/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a1028'/%3E%3Cpath d='M6 24L13 16l5 4 8-12' fill='none' stroke='%23ff7a59' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316181D'/%3E%3Cpath d='M6 24L13 16l5 4 8-12' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 
-<header class="wrap nav">
-  <strong>RiskEngine</strong>
+<header class="bar">
+  <div><h1>RiskEngine</h1><span class="tagline">Option pricing and model risk in C++20</span></div>
   <nav>
-    <a class="pill" href="https://github.com/Rayyan-Oumlil/risk-engine-cpp/blob/master/docs/model_risk_report.md">Report</a>
-    <a class="pill" href="https://github.com/Rayyan-Oumlil/risk-engine-cpp">GitHub</a>
+    <a href="https://github.com/Rayyan-Oumlil/risk-engine-cpp/blob/master/docs/model_risk_report.md">Report</a>
+    <a href="https://github.com/Rayyan-Oumlil/risk-engine-cpp">GitHub</a>
   </nav>
 </header>
 
-<main>
-  <div class="wrap hero">
-    <h1>How much is <em>uncertainty</em> worth?</h1>
-    <p class="intro">An option is the right to buy later at a price fixed today. The wilder the market, the more that right is worth. Drag and see.</p>
-    <p class="intro"><a href="#price">Price your own option</a></p>
-  </div>
-
-  <section class="wrap">
-    <div class="card explorer">
-      <div>
-        <p class="muted">Right to buy at 100 in one year. Price today:</p>
-        <div class="big" id="examplePrice">10.45</div>
-        <label class="nerves" for="nerves">How nervous is the market? Volatility <span id="nervesValue">20%</span></label>
-        <input id="nerves" type="range" min="5" max="60" step="1" value="20">
-        <div class="row"><span>● Textbook formula</span><span id="exampleBs">10.45</span></div>
-        <div class="row heston"><span>● If volatility moves (Heston)</span><span id="exampleHeston">10.39</span></div>
-        <div class="row merton"><span>● If prices jump (Merton)</span><span id="exampleMerton">11.39</span></div>
-        <p class="small">Heston and Merton use your volatility; their other settings are fixed examples, not fitted.</p>
-      </div>
-      <div class="plot"><svg id="chart" width="100%" role="img" aria-label="Price of the example option against volatility under three models. All rise as volatility rises."></svg></div>
-    </div>
-  </section>
-
-  <section class="wrap facts">
-    <div><strong>+146%</strong><p>Gap between models on a protective option, in the risk report.</p></div>
-    <div><strong>0</strong><p>Risk a common shortcut reports for a hedged trade that can still lose.</p></div>
-    <div><strong>8.2×</strong><p>Faster American pricing after rewriting the hot path in C++.</p></div>
-  </section>
-
-  <section class="band" id="price">
-    <div class="wrap">
-      <h2 class="title">Price your own</h2>
+<main class="bench">
   <form id="form" novalidate>
     <div class="fields">
-      <div class="half"><label for="type">Right to</label>
-        <select id="type"><option value="call">Buy (call)</option><option value="put">Sell (put)</option></select></div>
-      <div class="half"><label for="exercise">Usable</label>
-        <select id="exercise"><option value="european">At the end (European)</option><option value="american">Any time (American)</option></select></div>
-      <div><label for="spot">Price today</label><input id="spot" type="number" inputmode="decimal" value="100" step="any"></div>
-      <div><label for="strike">Fixed price (strike)</label><input id="strike" type="number" inputmode="decimal" value="100" step="any"></div>
-      <div><label for="maturity">Years</label><input id="maturity" type="number" inputmode="decimal" value="1" step="any"></div>
-      <div><label for="vol">Volatility %</label><input id="vol" type="number" inputmode="decimal" value="20" step="any"></div>
-      <div><label for="rate">Interest rate %</label><input id="rate" type="number" inputmode="text" value="5" step="any"></div>
-      <div><label for="dividend">Dividend yield %</label><input id="dividend" type="number" inputmode="decimal" value="0" step="any"></div>
+      <label>Right to<select id="type"><option value="call">Buy (call)</option><option value="put">Sell (put)</option></select></label>
+      <label>Usable<select id="exercise"><option value="european">At the end</option><option value="american">Any time</option></select></label>
+      <label>Price today<input id="spot" type="number" inputmode="decimal" value="100" step="any"></label>
+      <label>Strike<input id="strike" type="number" inputmode="decimal" value="100" step="any"></label>
+      <label>Years<input id="maturity" type="number" inputmode="decimal" value="1" step="any"></label>
+      <label>Volatility %<input id="vol" type="number" inputmode="decimal" value="20" step="any"></label>
+      <label>Rate %<input id="rate" type="number" inputmode="text" value="5" step="any"></label>
+      <label>Dividend %<input id="dividend" type="number" inputmode="decimal" value="0" step="any"></label>
     </div>
     <button id="priceBtn" type="submit">Price</button>
     <p class="err" id="err" role="alert"></p>
     <p class="small">No live market data: you choose every number.</p>
   </form>
 
-  <section class="card" id="results" aria-live="polite">
+  <section id="results" aria-live="polite">
     <p class="note" id="note"></p>
     <p class="warn" id="warn"></p>
-    <div id="output"><p class="what">Pricing the example…</p></div>
-  </section>
+    <a class="jump" href="#form">Change the numbers</a>
+    <div class="columns">
+      <div id="output"><p class="muted">Pricing the example…</p></div>
+      <figure>
+        <figcaption>Example call (100, 1 year) by volatility</figcaption>
+        <svg id="chart" width="100%" role="img" aria-label="Price of the example call against volatility. Black-Scholes, Heston and Merton all rise; Merton is highest."></svg>
+      </figure>
     </div>
   </section>
 </main>
 
-<footer class="wrap small">A C++20 engine. No live market data. An engineering project, not investment advice.</footer>
+<footer>
+  <div class="about">
+    <div><h2>Model risk</h2><p>Calibrated to the same price, three models differ by up to 146% on an 80 put.</p></div>
+    <div><h2>Risk measures</h2><p>On a hedged short straddle, delta-normal VaR is 0. Full revaluation gives 0.613.</p></div>
+    <div><h2>Performance</h2><p>American pricing went from 372 ms to 44 ms, with bit-identical results.</p></div>
+  </div>
+  <p class="small">An engineering project, not investment advice.</p>
+</footer>
 
 <script src="/app.js"></script>
 </body>
