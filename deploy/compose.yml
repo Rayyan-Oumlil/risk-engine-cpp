@@ -1,0 +1,10 @@
+# The demo's engine. The page is on Vercel and reaches it through the server's proxy.
+name: risk-engine
+services:
+  api:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 2
+    networks: { edge: { aliases: [demo-risk] } }
+networks: { edge: { external: true } }

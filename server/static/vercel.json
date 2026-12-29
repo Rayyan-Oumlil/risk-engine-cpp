@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/price", "destination": "https://risk-api.144-217-26-191.sslip.io/price" },
+    { "source": "/var", "destination": "https://risk-api.144-217-26-191.sslip.io/var" }
+  ]
+}
