@@ -1,4 +1,4 @@
-# RiskEngine-CPP
+# RiskEngine-CPP
 
 [![CI](https://github.com/Rayyan-Oumlil/RiskEngine-CPP/actions/workflows/ci.yml/badge.svg)](https://github.com/Rayyan-Oumlil/RiskEngine-CPP/actions/workflows/ci.yml)
 
@@ -91,7 +91,9 @@ z = re.normals(1_000_000, seed=2026)             # NumPy array, zero-copy, repro
 
 Also `greeks`, `implied_vol`, `binomial` (five tree methods, American exercise), `monte_carlo`, `heston`, `merton` and `normal_var_es`. Monte Carlo functions release the GIL while they run. Arguments are validated at the boundary (bad inputs raise `ValueError`), and `python/tests` checks the module against the engine's reference values and its thread-count invariance, on Linux and Windows in CI.
 
-## Local dashboard
+## Dashboard
+
+Live at [risk.rayyanoumlil.com](https://risk.rayyanoumlil.com).
 
 A small HTTP server (`server/`) exposes the pricing engine as JSON, with a static page to drive it — a way to explore the engine interactively instead of reading experiment output. It calls the same tested code as everything else (`black_scholes_price`, `binomial_price`, `MonteCarlo<GBM, VanillaPayoff>`, `heston_price`, `merton_price`, `normal_var_es`); it adds no new pricing logic. Not built by default, since it pulls in two extra dependencies (cpp-httplib, nlohmann_json):
 
@@ -101,7 +103,7 @@ cmake --build build-server --target riskengine_server
 build-server/server/riskengine_server   # then open http://localhost:8080
 ```
 
-Local only: no live market data, no persistence, no authentication. `POST /price` returns Black-Scholes, both trees, Monte Carlo with its standard error and pathwise delta, and the Heston/Merton prices for one option; `POST /var` returns normal VaR/ES for a given loss mean and standard deviation.
+No live market data, no persistence, no authentication. `POST /price` returns Black-Scholes, both trees, Monte Carlo with its standard error and pathwise delta, and the Heston/Merton prices for one option; `POST /var` returns normal VaR/ES for a given loss mean and standard deviation.
 
 ![RiskEngine dashboard: the option inputs beside the price, a comparison with other methods and models, and a chart of price against volatility](docs/figures/dashboard.png)
 
